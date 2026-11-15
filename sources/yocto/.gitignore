@@ -1,0 +1,6 @@
+.repo/
+build/
+sdt/
+setupsdk
+# Layers checked out by the repo tool (maestro yocto repo-init)
+sources/

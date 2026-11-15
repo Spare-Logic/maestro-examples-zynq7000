@@ -1,0 +1,11 @@
+/ {
+    compatible = "xlnx,zybo-z7-20", "xlnx,zynq-7000";
+
+    chosen {
+        bootargs = "earlycon console=ttyPS0,115200 net.ifnames=0";
+    };
+};
+
+&gem0 {
+    local-mac-address = [02 0a 35 00 01 05];
+};

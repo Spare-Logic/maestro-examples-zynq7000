@@ -1,0 +1,3 @@
+commands:
+  yocto:
+    yocto_workdir: sources/yocto

@@ -1,0 +1,8 @@
+[project]
+name = "maestro-example-zybo"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "cocotb>=2.0.1",
+    "maestro-tool[verible]>=0.1.0",
+]

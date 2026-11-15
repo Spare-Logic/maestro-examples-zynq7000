@@ -1,0 +1,17 @@
+&axi_gpio_0 {
+    gpio-line-names = "btn0", "btn1", "btn2", "btn3", "sw0", "sw1", "sw2", "sw3";
+};
+
+&axi_gpio_1 {
+    gpio-line-names = "blue0", "green0", "red0", "blue1", "green1", "red1", "ld0", "ld1", "ld2";
+};
+
+&axi_iic_0 {
+    #address-cells = <1>;
+    #size-cells = <0>;
+
+    temperature-sensor@18 {
+        compatible = "microchip,mcp9808", "jedec,jc-42.4-temp";
+        reg = <0x18>;
+    };
+};

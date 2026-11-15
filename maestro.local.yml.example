@@ -1,0 +1,17 @@
+# Copy to maestro.local.yml for machine-specific overrides (gitignored).
+log:
+  level: DEBUG
+
+# Optional: run the Yocto build inside maestro's Apptainer image instead of on the host.
+# Bind any host tool paths the build needs; adjust them to your installation.
+# executors:
+#   exec_apptainer:
+#     type: apptainer
+#     workdir_host: ..
+#     def_file: yocto
+#     binds:
+#       - [/path/to/xilinx/tools, /path/to/xilinx/tools, ro]
+#
+# commands:
+#   yocto:
+#     executor: exec_apptainer

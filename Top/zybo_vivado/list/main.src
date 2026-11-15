@@ -1,0 +1,6 @@
+# HDL must come before design_1.tcl: Hog sources it in list order and the BD references blinky_wrap
+sources/hdl/blinky.sv
+sources/hdl/blinky_wrap.v
+
+sources/bd/refresh_board_catalog.tcl source
+sources/bd/design_1.tcl source
