@@ -66,7 +66,7 @@ The image is meant for development, not deployment:
 - `eth0` has the static address `192.168.50.105/24` (`sources/yocto/meta-zybo/recipes-core/init-ifupdown/files/interfaces`).
 - `root` logs in without a password, on the serial console and over SSH.
 
-`make board_deploy` copies changed boot files to `root@192.168.50.105` over SSH and reboots the board.
+`make board_deploy` copies changed boot files to `root@zybo.local` (mDNS) over SSH and reboots the board.
 For another address, run `uv run scripts/board_deploy.py --host root@<ip>`.
 
 ## License

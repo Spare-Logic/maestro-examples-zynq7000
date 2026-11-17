@@ -15,7 +15,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DEPLOY_DIR = (
     REPOSITORY_ROOT / "sources/yocto/build/tmp/deploy/images/zybo_machine"
 )
-DEFAULT_HOST = "root@192.168.50.105"
+DEFAULT_HOST = "root@zybo.local"
 BOOT_DIR = "/boot"
 # Deploy directory name -> name on the board's FAT boot partition
 BOOT_FILES = {
