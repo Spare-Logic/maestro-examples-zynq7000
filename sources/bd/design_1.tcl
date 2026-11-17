@@ -607,7 +607,7 @@ proc create_root_design { parentCell } {
 
   # Create instance: blinky_0 (RTL module reference to sources/hdl/blinky_wrap.v)
   set blinky_0 [ create_bd_cell -type module -reference blinky_wrap blinky_0 ]
-  set_property CONFIG.ClkHz {50000000} $blinky_0
+  set_property CONFIG.CLOCK_HZ {50000000} $blinky_0
 
   # Create instance: ilconcat_0, and set properties
   set ilconcat_0 [ create_bd_cell -type inline_hdl -vlnv xilinx.com:inline_hdl:ilconcat:1.0 ilconcat_0 ]

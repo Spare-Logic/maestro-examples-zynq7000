@@ -17,7 +17,7 @@ class TB:
         self.rst_ni = cast(LogicObject, dut.rst_ni)
 
         self.blinky = Blinky(dut, self.clk, cast(LogicObject, dut.led_o))
-        self.half_period = int(dut.ClkHz.value) // (2 * int(dut.BlinkHz.value))
+        self.half_period = int(dut.CLOCK_HZ.value) // (2 * int(dut.BLINK_HZ.value))
 
     async def start(self):
         self.clk.set(Immediate(0))
