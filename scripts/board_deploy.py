@@ -12,7 +12,9 @@ from pathlib import Path
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_DEPLOY_DIR = REPOSITORY_ROOT / "sources/yocto/build/tmp/deploy/images/zybo_machine"
+DEFAULT_DEPLOY_DIR = (
+    REPOSITORY_ROOT / "sources/yocto/build/tmp/deploy/images/zybo_machine"
+)
 DEFAULT_HOST = "root@192.168.50.105"
 BOOT_DIR = "/boot"
 # Deploy directory name -> name on the board's FAT boot partition
@@ -24,15 +26,22 @@ BOOT_FILES = {
 }
 # The board regenerates its host keys on every reflash, so don't pin them
 SSH_OPTIONS = [
-    "-o", "BatchMode=yes",
-    "-o", "ConnectTimeout=5",
-    "-o", "StrictHostKeyChecking=no",
-    "-o", "UserKnownHostsFile=/dev/null",
-    "-o", "LogLevel=ERROR",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=5",
+    "-o",
+    "StrictHostKeyChecking=no",
+    "-o",
+    "UserKnownHostsFile=/dev/null",
+    "-o",
+    "LogLevel=ERROR",
 ]
 
 
-def ssh(host: str, command: str, stdin: str | None = None, check: bool = True) -> subprocess.CompletedProcess[str]:
+def ssh(
+    host: str, command: str, stdin: str | None = None, check: bool = True
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["ssh", "-x", *SSH_OPTIONS, host, command],
         input=stdin,
@@ -47,7 +56,9 @@ def md5(file: Path) -> str:
 
 
 def remote_md5s(host: str, names: list[str]) -> dict[str, str]:
-    result = ssh(host, f"cd {BOOT_DIR} && md5sum {' '.join(names)} 2>/dev/null", check=False)
+    result = ssh(
+        host, f"cd {BOOT_DIR} && md5sum {' '.join(names)} 2>/dev/null", check=False
+    )
     sums = {}
     for line in result.stdout.splitlines():
         digest, name = line.split(maxsplit=1)
@@ -69,7 +80,9 @@ def wait_for_board(host: str, timeout: float) -> str | None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--host", default=DEFAULT_HOST, help=f"SSH target (default: {DEFAULT_HOST})")
+    parser.add_argument(
+        "--host", default=DEFAULT_HOST, help=f"SSH target (default: {DEFAULT_HOST})"
+    )
     parser.add_argument("--deploy-dir", type=Path, default=DEFAULT_DEPLOY_DIR)
     parser.add_argument(
         "--files",
@@ -78,22 +91,39 @@ def main() -> int:
         default=list(BOOT_FILES),
         help="Deploy files to consider (default: all)",
     )
-    parser.add_argument("--force", action="store_true", help="Copy and reboot even if nothing changed")
+    parser.add_argument(
+        "--force", action="store_true", help="Copy and reboot even if nothing changed"
+    )
     parser.add_argument("--no-reboot", action="store_true")
-    parser.add_argument("--dry-run", action="store_true", help="Only list the files that would be copied")
-    parser.add_argument("--wait", type=float, default=120.0, help="Seconds to wait for the board after reboot (0: don't wait)")
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Only list the files that would be copied",
+    )
+    parser.add_argument(
+        "--wait",
+        type=float,
+        default=120.0,
+        help="Seconds to wait for the board after reboot (0: don't wait)",
+    )
     args = parser.parse_args()
 
     local = {}
     for name in args.files:
         file = (args.deploy_dir / name).resolve()
         if not file.is_file():
-            print(f"Missing {name!r} in {args.deploy_dir.as_posix()!r}", file=sys.stderr)
+            print(
+                f"Missing {name!r} in {args.deploy_dir.as_posix()!r}", file=sys.stderr
+            )
             return 1
         local[BOOT_FILES[name]] = (file, md5(file))
 
     remote = remote_md5s(args.host, list(local))
-    changed = [name for name, (_, digest) in local.items() if args.force or remote.get(name) != digest]
+    changed = [
+        name
+        for name, (_, digest) in local.items()
+        if args.force or remote.get(name) != digest
+    ]
     if not changed:
         print("Board is up to date, nothing to do")
         return 0
@@ -105,14 +135,35 @@ def main() -> int:
     for name in changed:
         file, _ = local[name]
         print(f"Copying {file.name} -> {args.host}:{BOOT_DIR}/{name}")
-        subprocess.run(["scp", "-q", *SSH_OPTIONS, str(file), f"{args.host}:{BOOT_DIR}/{name}.new"], check=True)
+        subprocess.run(
+            [
+                "scp",
+                "-q",
+                *SSH_OPTIONS,
+                str(file),
+                f"{args.host}:{BOOT_DIR}/{name}.new",
+            ],
+            check=True,
+        )
 
     checklist = "".join(f"{local[name][1]}  {name}.new\n" for name in changed)
     moves = " && ".join(f"mv {name}.new {name}" for name in changed)
-    result = ssh(args.host, f"cd {BOOT_DIR} && md5sum -c - && {moves} && sync", stdin=checklist, check=False)
+    result = ssh(
+        args.host,
+        f"cd {BOOT_DIR} && md5sum -c - && {moves} && sync",
+        stdin=checklist,
+        check=False,
+    )
     if result.returncode != 0:
-        print(f"Verification on the board failed, boot files left unchanged:\n{result.stdout}{result.stderr}", file=sys.stderr)
-        ssh(args.host, f"cd {BOOT_DIR} && rm -f {' '.join(name + '.new' for name in changed)}", check=False)
+        print(
+            f"Verification on the board failed, boot files left unchanged:\n{result.stdout}{result.stderr}",
+            file=sys.stderr,
+        )
+        ssh(
+            args.host,
+            f"cd {BOOT_DIR} && rm -f {' '.join(name + '.new' for name in changed)}",
+            check=False,
+        )
         return 1
     print(f"Updated {', '.join(changed)}")
 
@@ -125,7 +176,10 @@ def main() -> int:
         return 0
     version = wait_for_board(args.host, args.wait)
     if version is None:
-        print(f"Board did not come back within {args.wait:.0f} s, check the serial console", file=sys.stderr)
+        print(
+            f"Board did not come back within {args.wait:.0f} s, check the serial console",
+            file=sys.stderr,
+        )
         return 1
     print(f"Board is back: {version}")
     return 0

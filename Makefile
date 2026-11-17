@@ -57,6 +57,7 @@ vivado_open:
 
 $(YOCTO_DIR)setupsdk:
 	$(MAESTRO) yocto repo-init
+	$(MAESTRO) yocto add-layer ../meta-zybo
 
 $(SDT_DIR): $(XSA_FILE)
 	rm -rf $(SDT_DIR)
@@ -78,10 +79,19 @@ yocto_build: $(WIC_FILE)
 # Other targets
 # ------------------------------------------------------------------
 
+lint:
+	$(MAESTRO) verible format sources/hdl/* sources/sim/*/*.v
+	$(MAESTRO) verible lint sources/hdl/* sources/sim/*/*.v
+
 board_deploy:
 	uv run $(ROOT_DIR)scripts/board_deploy.py
 
 sim-%:
 	uv run $(SIM_DIR)$*/test_runner.py
 
-.PHONY: board_deploy
+copy_raw:
+	cp $(YOCTO_BUILD_DIR)tmp/deploy/images/$(MACHINE)/boot.bin $(HARDWARE_DIR)/BOOT.bin
+	cp $(YOCTO_BUILD_DIR)tmp/deploy/images/$(MACHINE)/boot.scr $(YOCTO_BUILD_DIR)tmp/deploy/images/$(MACHINE)/system.dtb $(YOCTO_BUILD_DIR)tmp/deploy/images/$(MACHINE)/uImage $(HARDWARE_DIR)
+
+.PHONY: board_deploy lint sim-% copy_raw
+	
