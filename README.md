@@ -31,6 +31,8 @@ git submodule update --init
 | `make hog_build` | Run the Hog workflow and copy the XSA to `hardware/` |
 | `make vivado_open` | Open the Vivado project GUI |
 | `make yocto_build` | Generate the SDT and machine config, bitbake the image, copy the `.wic` to `hardware/` |
+| `make runqemu` | Boot the built Yocto image in QEMU (serial console in the terminal, exit with `Ctrl-A X`) |
+| `make test_slirp` | Run the guest-side network checks over SSH on the QEMU guest (run while `make runqemu` is up) |
 | `make board_deploy` | Copy changed boot files to a running board over SSH and reboot it |
 | `make sim-<name>` | Run the simulation in `sources/sim/<name>` |
 
@@ -68,6 +70,28 @@ The image is meant for development, not deployment:
 
 `make board_deploy` copies changed boot files to `root@zybo.local` (mDNS) over SSH and reboots the board.
 For another address, run `uv run scripts/board_deploy.py --host root@<ip>`.
+
+## QEMU
+
+`make runqemu` boots the image from `sources/yocto/build` in QEMU without a board.
+It runs `apptainer` directly rather than through maestro, because maestro does not forward stdin to the console.
+It uses the container image maestro built (`.maestro/cache/apptainer/yocto.sif`), so run a maestro Yocto step such as `make yocto_build` first.
+
+QEMU uses user-mode networking (slirp): the guest is `10.0.2.15`, the gateway `10.0.2.2`, and `runqemu` forwards host `2222` to guest `22` and host `2323` to guest `23`.
+The static `192.168.50.105` address from [Board](#board) does not apply here, because the kernel configures the interface over DHCP.
+
+```bash
+ssh -p 2222 root@localhost
+```
+
+`scripts/test_slirp.sh` tests the link from both sides:
+
+```bash
+scripts/test_slirp.sh host   # host: port 2222 reaches the guest's sshd
+make test_slirp              # guest, over SSH: has 10.0.2.15, reaches 10.0.2.2, sshd listens on :22
+```
+
+The guest checks can also be run in the QEMU console with `sh test_slirp.sh guest`.
 
 ## License
 

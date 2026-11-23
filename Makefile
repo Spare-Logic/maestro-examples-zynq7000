@@ -73,7 +73,13 @@ $(WIC_FILE): $(YOCTO_BUILD_DIR)gen-machine-conf
 
 yocto_build: $(WIC_FILE)
 
-.PHONY: yocto_build
+runqemu:
+	apptainer exec --pwd /workspace/$(notdir $(patsubst %/,%,$(ROOT_DIR)))/sources/yocto \
+		--ipc --writable-tmpfs --bind $(ROOT_DIR)..:/workspace:rw \
+		$(ROOT_DIR).maestro/cache/apptainer/yocto.sif \
+		bash -c "source setupsdk && runqemu $(MACHINE) nographic slirp"
+
+.PHONY: yocto_build runqemu
 
 # ------------------------------------------------------------------
 # Other targets
@@ -93,5 +99,8 @@ copy_raw:
 	cp $(YOCTO_BUILD_DIR)tmp/deploy/images/$(MACHINE)/boot.bin $(HARDWARE_DIR)/BOOT.bin
 	cp $(YOCTO_BUILD_DIR)tmp/deploy/images/$(MACHINE)/boot.scr $(YOCTO_BUILD_DIR)tmp/deploy/images/$(MACHINE)/system.dtb $(YOCTO_BUILD_DIR)tmp/deploy/images/$(MACHINE)/uImage $(HARDWARE_DIR)
 
-.PHONY: board_deploy lint sim-% copy_raw
+test_slirp:
+	ssh -p 2222 root@127.0.0.1 'sh -s guest' < scripts/test_slirp.sh
+
+.PHONY: board_deploy lint sim-% copy_raw test_slirp
 	
