@@ -37,7 +37,8 @@ git submodule update --init
 | `make sim-<name>` | Run the simulation in `sources/sim/<name>` |
 
 Each step builds its prerequisites first: `yocto_build` runs `hog_build` if `hardware/zybo_vivado.xsa` is missing.
-Targets are file-based, so delete an output (e.g. the `.xsa` or `sources/yocto/sdt/`) to force it to rebuild.
+Targets are file-based, so delete an output (e.g. the `.xsa` or `sources/yocto/sdt/<board>/`) to force it to rebuild.
+`yocto_build` always runs bitbake, which rebuilds whatever changed in the layers.
 
 ## Local configuration
 
@@ -45,7 +46,9 @@ Machine-specific settings go in `maestro.local.yml`, which is gitignored.
 Copy `maestro.local.yml.example` and uncomment the Apptainer executor to run the Yocto build in a container.
 See maestro's [Yocto and Apptainer guide](https://github.com/Spare-Logic/maestro/blob/main/docs/guides/yocto-and-apptainer.md).
 
-Settings such as `VIVADO_PROJECT`, `MACHINE` and `IMAGE` are at the top of the `Makefile` and can be overridden on the command line (`make VAR=value <target>`).
+Settings such as `BOARD`, `IMAGE` and `YOCTO_LAYERS` are at the top of the `Makefile` and can be overridden on the command line (`make VAR=value <target>`).
+`BOARD` (default `zybo`) selects the Hog project `<board>_vivado`, the Yocto machine `<board>_machine` and the deploy host `root@<board>.local`.
+All boards share one Yocto build directory and its sstate cache.
 
 ## Simulation
 
