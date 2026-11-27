@@ -68,7 +68,7 @@ Waveforms are written to `sources/sim/<name>/sim_build/`.
 
 The image is meant for development, not deployment:
 
-- `eth0` has the static address `192.168.50.105/24` (`sources/yocto/meta-zybo/recipes-core/init-ifupdown/files/interfaces`).
+- `eth0` has the static address `192.168.50.105/24` (`sources/yocto/meta-zybo/recipes-core/init-ifupdown/files/zybo_machine/interfaces`).
 - `root` logs in without a password, on the serial console and over SSH.
 
 `make board_deploy` copies changed boot files to `root@zybo.local` (mDNS) over SSH and reboots the board.
