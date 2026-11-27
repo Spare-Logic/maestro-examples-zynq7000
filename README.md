@@ -7,7 +7,7 @@ The block design has the Zynq PS, AXI GPIO for the buttons, switches, RGB LEDs a
 
 A second Hog project, `ebaz_vivado`, targets the EBAZ4205 (XC7Z010-1CLG400C).
 Its block design (`sources/bd/ebaz.tcl`) has the Zynq PS, with the IP101GA Ethernet PHY on ENET0 over EMIO (100 Mbit MII), and blinky on the green LED.
-Build it with `make BOARD=ebaz hog_build`. Its Yocto layer is not written yet.
+Run any target with `BOARD=ebaz` to build for it, e.g. `make BOARD=ebaz`. See [EBAZ4205](#ebaz4205) for the board changes it needs.
 
 ## Prerequisites
 
@@ -72,11 +72,21 @@ Waveforms are written to `sources/sim/<name>/sim_build/`.
 
 The image is meant for development, not deployment:
 
-- `eth0` has the static address `192.168.50.105/24` (`sources/yocto/meta-zybo/recipes-core/init-ifupdown/files/zybo_machine/interfaces`).
+- `eth0` has a static address: `192.168.50.105/24` on the Zybo, `192.168.50.106/24` on the EBAZ4205 (`sources/yocto/meta-<board>/recipes-core/init-ifupdown/files/<board>_machine/interfaces`).
 - `root` logs in without a password, on the serial console and over SSH.
 
-`make board_deploy` copies changed boot files to `root@zybo.local` (mDNS) over SSH and reboots the board.
+`make board_deploy` copies changed boot files to `root@<board>.local` (mDNS) over SSH and reboots the board.
 For another address, run `uv run scripts/board_deploy.py --host root@<ip>`.
+
+Board-independent Yocto settings (image packages, mDNS, hostname) are in `sources/yocto/meta-common`; each board's layer only holds what is specific to it.
+
+### EBAZ4205
+
+The EBAZ4205 is a former mining-controller board, and it needs these changes for this image:
+
+- Boot from the SD card: it boots from NAND by default; move resistor R2584 to R2577.
+- Serial console: UART1 (MIO 24/25) is on header J7, which is usually not populated.
+- Ethernet: the PL drives the PHY's 25 MHz clock (FCLK1 on U18), so boards without crystal Y3 work. The PHY is 100 Mbit only.
 
 ## QEMU
 

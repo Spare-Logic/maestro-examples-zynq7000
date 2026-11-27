@@ -11,7 +11,7 @@ IMAGE          := petalinux-image-minimal
 BOARD_HOST     := root@$(BOARD).local
 
 # Layers added to the shared Yocto build (all boards build from the same build dir)
-YOCTO_LAYERS := meta-common meta-zybo
+YOCTO_LAYERS := meta-common meta-zybo meta-ebaz
 
 # Paths
 ROOT_DIR        := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))

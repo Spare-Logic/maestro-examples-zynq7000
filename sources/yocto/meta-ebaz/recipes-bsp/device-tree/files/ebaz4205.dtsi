@@ -1,0 +1,32 @@
+/ {
+    model = "EBAZ4205";
+
+    chosen {
+        bootargs = "earlycon console=ttyPS0,115200 net.ifnames=0";
+    };
+};
+
+/*
+ * Keep FCLK0 (blinky) and FCLK1 (25 MHz to the Ethernet PHY) running.
+ * The SDT enables only FCLK0, and Linux gates unused clocks late in boot,
+ * which would stop the PHY.
+ */
+&clkc {
+    fclk-enable = <0x3>;
+};
+
+/* IP101GA on EMIO: 100 Mbit MII, PHY address 0 (as in KeitetsuWorks/EBAZ4205) */
+&gem0 {
+    phy-mode = "mii";
+    phy-handle = <&ethernet_phy>;
+    local-mac-address = [02 0a 35 00 01 06];
+
+    mdio {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        ethernet_phy: ethernet-phy@0 {
+            reg = <0>;
+        };
+    };
+};
