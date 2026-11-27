@@ -7,7 +7,7 @@ The block design has the Zynq PS, AXI GPIO for the buttons, switches, RGB LEDs a
 
 ## Prerequisites
 
-- AMD Vivado and Vitis 2025.2.1 (Vitis provides `sdtgen` for the Yocto step)
+- AMD Vivado and Vitis 2025.2 (Vitis provides `sdtgen` for the Yocto step)
 - [uv](https://docs.astral.sh/uv/)
 - A Yocto-capable Linux host, or [Apptainer](https://apptainer.org/) to build inside maestro's Yocto container (see [Local configuration](#local-configuration))
 - [Verilator](https://www.veripool.org/verilator/) 5.036 or newer for simulation
