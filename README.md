@@ -5,6 +5,10 @@ It builds a Vivado block design with [Hog](https://gitlab.com/hog-cern/Hog), a P
 
 The block design has the Zynq PS, AXI GPIO for the buttons, switches, RGB LEDs and LD0–LD2, AXI IIC for a Pmod temperature sensor on JB, and `sources/hdl/blinky.sv`, which blinks LD3 at 1 Hz.
 
+A second Hog project, `ebaz_vivado`, targets the EBAZ4205 (XC7Z010-1CLG400C).
+Its block design (`sources/bd/ebaz.tcl`) has the Zynq PS, with the IP101GA Ethernet PHY on ENET0 over EMIO (100 Mbit MII), and blinky on the green LED.
+Build it with `make BOARD=ebaz hog_build`. Its Yocto layer is not written yet.
+
 ## Prerequisites
 
 - AMD Vivado and Vitis 2025.2 (Vitis provides `sdtgen` for the Yocto step)
