@@ -30,3 +30,16 @@
         };
     };
 };
+
+/*
+ * NAND on chip select 0. The pl35x driver only uses chips listed as child
+ * nodes, and the SDT doesn't add one. No partitions: the whole chip is mtd0.
+ */
+&nfc0 {
+    #address-cells = <1>;
+    #size-cells = <0>;
+
+    nand@0 {
+        reg = <0>;
+    };
+};
