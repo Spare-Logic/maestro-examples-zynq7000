@@ -1,5 +1,5 @@
-# EBAZ4205 block design: Zynq PS, blinky on the green LED, and AXI GPIO for the
-# keypad and LEDs of the accessory board.
+# EBAZ4205 block design: Zynq PS, blinky on the green LED, the red LED on a PS
+# GPIO, and AXI GPIO for the keypad and LEDs of the accessory board.
 #
 # The PS has DDR3, UART1, SD0, NAND and ENET0. The IP101GA PHY is wired to PL
 # pins, so ENET0 and its MDIO go through EMIO as 100 Mbit MII, and FCLK_CLK1
@@ -35,7 +35,7 @@ create_bd_port -dir I mii_rx_dv
 create_bd_port -dir I -from 3 -to 0 mii_rxd
 create_bd_port -dir O -type clk phy_clk
 create_bd_port -dir O led_blink
-create_bd_port -dir O led_red_n
+create_bd_port -dir O -from 0 -to 0 led_red_n
 
 # ------------------------------------------------------------------
 # Zynq PS
@@ -67,6 +67,8 @@ set_property -dict [list \
   CONFIG.PCW_ENET0_PERIPHERAL_CLKSRC {External} \
   CONFIG.PCW_ENET0_PERIPHERAL_FREQMHZ {100 Mbps} \
   CONFIG.PCW_GPIO_MIO_GPIO_ENABLE {1} \
+  CONFIG.PCW_GPIO_EMIO_GPIO_ENABLE {1} \
+  CONFIG.PCW_GPIO_EMIO_GPIO_IO {1} \
   CONFIG.PCW_USE_M_AXI_GP0 {1} \
   CONFIG.PCW_USE_FABRIC_INTERRUPT {1} \
   CONFIG.PCW_IRQ_F2P_INTR {1} \
@@ -100,9 +102,8 @@ set proc_sys_reset_0 [create_bd_cell -type ip -vlnv xilinx.com:ip:proc_sys_reset
 set blinky_0 [create_bd_cell -type module -reference blinky_wrap blinky_0]
 set_property CONFIG.CLOCK_HZ {50000000} $blinky_0
 
-# The red LED is active low; drive it high so it stays off
-set led_red_off [create_bd_cell -type inline_hdl -vlnv xilinx.com:inline_hdl:ilconstant:1.0 led_red_off]
-set_property -dict [list CONFIG.CONST_WIDTH {1} CONFIG.CONST_VAL {1}] $led_red_off
+# The red LED (active low) is on EMIO GPIO 0, which Linux sees as line 54 of
+# the PS GPIO controller. The device tree makes it a heartbeat LED.
 
 # ------------------------------------------------------------------
 # AXI GPIO: keypad and LEDs on the accessory board
@@ -152,7 +153,7 @@ connect_bd_net [get_bd_pins proc_sys_reset_0/peripheral_aresetn] \
   [get_bd_pins axi_gpio_0/s_axi_aresetn] \
   [get_bd_pins blinky_0/rst_ni]
 connect_bd_net [get_bd_pins blinky_0/led_o] [get_bd_ports led_blink]
-connect_bd_net [get_bd_pins led_red_off/dout] [get_bd_ports led_red_n]
+connect_bd_net [get_bd_pins processing_system7_0/GPIO_O] [get_bd_ports led_red_n]
 
 connect_bd_intf_net [get_bd_intf_pins processing_system7_0/M_AXI_GP0] [get_bd_intf_pins smartconnect_0/S00_AXI]
 connect_bd_intf_net [get_bd_intf_pins smartconnect_0/M00_AXI] [get_bd_intf_pins axi_gpio_0/S_AXI]

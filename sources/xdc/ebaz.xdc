@@ -22,8 +22,8 @@ set_property -dict { PACKAGE_PIN Y14  IOSTANDARD LVCMOS33 } [get_ports { mdio_md
 
 # Green LED (active low), driven by blinky
 set_property -dict { PACKAGE_PIN W13  IOSTANDARD LVCMOS33 } [get_ports { led_blink }];
-# Red LED (active low), held off
-set_property -dict { PACKAGE_PIN W14  IOSTANDARD LVCMOS33 } [get_ports { led_red_n }];
+# Red LED (active low), on EMIO GPIO 0: the Linux heartbeat LED
+set_property -dict { PACKAGE_PIN W14  IOSTANDARD LVCMOS33 } [get_ports { led_red_n[0] }];
 
 # Accessory board keypad (axi_gpio_0 channel 1), active low: pressed reads 0.
 # The weak internal pull-ups give unpressed keys a defined level.
