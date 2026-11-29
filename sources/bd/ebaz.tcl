@@ -1,8 +1,12 @@
-# EBAZ4205 block design: Zynq PS and blinky on the green LED.
+# EBAZ4205 block design: Zynq PS, blinky on the green LED, and AXI GPIO for the
+# keypad and LEDs of the accessory board.
 #
 # The PS has DDR3, UART1, SD0, NAND and ENET0. The IP101GA PHY is wired to PL
 # pins, so ENET0 and its MDIO go through EMIO as 100 Mbit MII, and FCLK_CLK1
 # drives the PHY's 25 MHz clock.
+#
+# axi_gpio_0 channel 1 reads the 5 keys (with an interrupt, so gpiomon works),
+# channel 2 drives the 3 LEDs. Signals pass through uninverted.
 #
 # PS settings follow KeitetsuWorks/EBAZ4205 (MIT) and nightseas/ebit_z7010,
 # which agree on DDR, MIO and clocks. Board delays are left at their defaults
@@ -20,6 +24,8 @@ current_bd_design $design_name
 set DDR      [create_bd_intf_port -mode Master -vlnv xilinx.com:interface:ddrx_rtl:1.0 DDR]
 set FIXED_IO [create_bd_intf_port -mode Master -vlnv xilinx.com:display_processing_system7:fixedio_rtl:1.0 FIXED_IO]
 set mdio     [create_bd_intf_port -mode Master -vlnv xilinx.com:interface:mdio_rtl:1.0 mdio]
+set keys     [create_bd_intf_port -mode Master -vlnv xilinx.com:interface:gpio_rtl:1.0 keys]
+set leds     [create_bd_intf_port -mode Master -vlnv xilinx.com:interface:gpio_rtl:1.0 leds]
 
 create_bd_port -dir I -type clk -freq_hz 25000000 mii_tx_clk
 create_bd_port -dir I -type clk -freq_hz 25000000 mii_rx_clk
@@ -61,7 +67,9 @@ set_property -dict [list \
   CONFIG.PCW_ENET0_PERIPHERAL_CLKSRC {External} \
   CONFIG.PCW_ENET0_PERIPHERAL_FREQMHZ {100 Mbps} \
   CONFIG.PCW_GPIO_MIO_GPIO_ENABLE {1} \
-  CONFIG.PCW_USE_M_AXI_GP0 {0} \
+  CONFIG.PCW_USE_M_AXI_GP0 {1} \
+  CONFIG.PCW_USE_FABRIC_INTERRUPT {1} \
+  CONFIG.PCW_IRQ_F2P_INTR {1} \
   CONFIG.PCW_FPGA_FCLK0_ENABLE {1} \
   CONFIG.PCW_FPGA0_PERIPHERAL_FREQMHZ {50} \
   CONFIG.PCW_EN_CLK1_PORT {1} \
@@ -97,6 +105,23 @@ set led_red_off [create_bd_cell -type inline_hdl -vlnv xilinx.com:inline_hdl:ilc
 set_property -dict [list CONFIG.CONST_WIDTH {1} CONFIG.CONST_VAL {1}] $led_red_off
 
 # ------------------------------------------------------------------
+# AXI GPIO: keypad and LEDs on the accessory board
+# ------------------------------------------------------------------
+
+set smartconnect_0 [create_bd_cell -type ip -vlnv xilinx.com:ip:smartconnect:1.0 smartconnect_0]
+set_property -dict [list CONFIG.NUM_SI {1} CONFIG.NUM_MI {1}] $smartconnect_0
+
+set axi_gpio_0 [create_bd_cell -type ip -vlnv xilinx.com:ip:axi_gpio:2.0 axi_gpio_0]
+set_property -dict [list \
+  CONFIG.C_GPIO_WIDTH {5} \
+  CONFIG.C_ALL_INPUTS {1} \
+  CONFIG.C_INTERRUPT_PRESENT {1} \
+  CONFIG.C_IS_DUAL {1} \
+  CONFIG.C_GPIO2_WIDTH {3} \
+  CONFIG.C_ALL_OUTPUTS_2 {1} \
+] $axi_gpio_0
+
+# ------------------------------------------------------------------
 # Connections
 # ------------------------------------------------------------------
 
@@ -116,12 +141,29 @@ connect_bd_net [get_bd_pins rxd_concat/dout] [get_bd_pins processing_system7_0/E
 connect_bd_net [get_bd_pins processing_system7_0/FCLK_CLK1] [get_bd_ports phy_clk]
 
 connect_bd_net [get_bd_pins processing_system7_0/FCLK_CLK0] \
+  [get_bd_pins processing_system7_0/M_AXI_GP0_ACLK] \
   [get_bd_pins proc_sys_reset_0/slowest_sync_clk] \
+  [get_bd_pins smartconnect_0/aclk] \
+  [get_bd_pins axi_gpio_0/s_axi_aclk] \
   [get_bd_pins blinky_0/clk_i]
 connect_bd_net [get_bd_pins processing_system7_0/FCLK_RESET0_N] [get_bd_pins proc_sys_reset_0/ext_reset_in]
-connect_bd_net [get_bd_pins proc_sys_reset_0/peripheral_aresetn] [get_bd_pins blinky_0/rst_ni]
+connect_bd_net [get_bd_pins proc_sys_reset_0/interconnect_aresetn] [get_bd_pins smartconnect_0/aresetn]
+connect_bd_net [get_bd_pins proc_sys_reset_0/peripheral_aresetn] \
+  [get_bd_pins axi_gpio_0/s_axi_aresetn] \
+  [get_bd_pins blinky_0/rst_ni]
 connect_bd_net [get_bd_pins blinky_0/led_o] [get_bd_ports led_blink]
 connect_bd_net [get_bd_pins led_red_off/dout] [get_bd_ports led_red_n]
+
+connect_bd_intf_net [get_bd_intf_pins processing_system7_0/M_AXI_GP0] [get_bd_intf_pins smartconnect_0/S00_AXI]
+connect_bd_intf_net [get_bd_intf_pins smartconnect_0/M00_AXI] [get_bd_intf_pins axi_gpio_0/S_AXI]
+connect_bd_intf_net [get_bd_intf_pins axi_gpio_0/GPIO] [get_bd_intf_ports keys]
+connect_bd_intf_net [get_bd_intf_pins axi_gpio_0/GPIO2] [get_bd_intf_ports leds]
+connect_bd_net [get_bd_pins axi_gpio_0/ip2intc_irpt] [get_bd_pins processing_system7_0/IRQ_F2P]
+
+# Same address as the Zybo's button GPIO
+assign_bd_address -offset 0x41200000 -range 0x00010000 \
+  -target_address_space [get_bd_addr_spaces processing_system7_0/Data] \
+  [get_bd_addr_segs axi_gpio_0/S_AXI/Reg] -force
 
 validate_bd_design
 save_bd_design

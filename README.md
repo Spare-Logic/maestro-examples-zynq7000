@@ -6,7 +6,8 @@ It builds a Vivado block design with [Hog](https://gitlab.com/hog-cern/Hog), a P
 The block design has the Zynq PS, AXI GPIO for the buttons, switches, RGB LEDs and LD0–LD2, AXI IIC for a Pmod temperature sensor on JB, and `sources/hdl/blinky.sv`, which blinks LD3 at 1 Hz.
 
 A second Hog project, `ebaz_vivado`, targets the EBAZ4205 (XC7Z010-1CLG400C).
-Its block design (`sources/bd/ebaz.tcl`) has the Zynq PS, with the IP101GA Ethernet PHY on ENET0 over EMIO (100 Mbit MII), and blinky on the green LED.
+Its block design (`sources/bd/ebaz.tcl`) has the Zynq PS, with the IP101GA Ethernet PHY on ENET0 over EMIO (100 Mbit MII), blinky on the green LED, and AXI GPIO for the keypad and LEDs of an accessory board: keys on T19, P19, U20, U19, V20 (active low) and LEDs on H18, K17, E19 (active high).
+On the board they are the GPIO lines `key0`–`key4` and `led0`–`led2`, e.g. `gpiomon --edges both key0` or `gpioset -t0 led0=1`.
 Run any target with `BOARD=ebaz` to build for it, e.g. `make BOARD=ebaz`. See [EBAZ4205](#ebaz4205) for the board changes it needs.
 
 ## Prerequisites

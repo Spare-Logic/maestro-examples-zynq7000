@@ -24,3 +24,16 @@ set_property -dict { PACKAGE_PIN Y14  IOSTANDARD LVCMOS33 } [get_ports { mdio_md
 set_property -dict { PACKAGE_PIN W13  IOSTANDARD LVCMOS33 } [get_ports { led_blink }];
 # Red LED (active low), held off
 set_property -dict { PACKAGE_PIN W14  IOSTANDARD LVCMOS33 } [get_ports { led_red_n }];
+
+# Accessory board keypad (axi_gpio_0 channel 1), active low: pressed reads 0.
+# The weak internal pull-ups give unpressed keys a defined level.
+set_property -dict { PACKAGE_PIN T19  IOSTANDARD LVCMOS33  PULLUP true } [get_ports { keys_tri_i[0] }];
+set_property -dict { PACKAGE_PIN P19  IOSTANDARD LVCMOS33  PULLUP true } [get_ports { keys_tri_i[1] }];
+set_property -dict { PACKAGE_PIN U20  IOSTANDARD LVCMOS33  PULLUP true } [get_ports { keys_tri_i[2] }];
+set_property -dict { PACKAGE_PIN U19  IOSTANDARD LVCMOS33  PULLUP true } [get_ports { keys_tri_i[3] }];
+set_property -dict { PACKAGE_PIN V20  IOSTANDARD LVCMOS33  PULLUP true } [get_ports { keys_tri_i[4] }];
+
+# Accessory board LEDs (axi_gpio_0 channel 2), active high: 1 lights the LED
+set_property -dict { PACKAGE_PIN H18  IOSTANDARD LVCMOS33 } [get_ports { leds_tri_o[0] }];
+set_property -dict { PACKAGE_PIN K17  IOSTANDARD LVCMOS33 } [get_ports { leds_tri_o[1] }];
+set_property -dict { PACKAGE_PIN E19  IOSTANDARD LVCMOS33 } [get_ports { leds_tri_o[2] }];
