@@ -1,9 +1,27 @@
-# Zybo Maestro Example Project
+# Maestro Examples for Zynq-7000
 
-Example project for [maestro](https://github.com/Spare-Logic/maestro) on the Digilent Zybo Z7-20 (XC7Z020-1CLG400C).
+Example project for [maestro](https://github.com/Spare-Logic/maestro) on Zynq-7000 boards.
 It builds a Vivado block design with [Hog](https://gitlab.com/hog-cern/Hog), a PetaLinux-style Yocto image (AMD `rel-v2025.2`) from the exported hardware, and simulates the HDL with cocotb.
+All boards share `sources/hdl/blinky.sv`, which blinks an LED at 1 Hz.
 
-The block design has the Zynq PS, AXI GPIO for the buttons, switches, RGB LEDs and LD0–LD2, AXI IIC for a Pmod temperature sensor on JB, and `sources/hdl/blinky.sv`, which blinks LD3 at 1 Hz.
+## Boards
+
+`BOARD` selects the board for every target, e.g. `make BOARD=ebaz`. The default is `zybo`.
+
+| `BOARD` | Board | Part | Block design |
+|---|---|---|---|
+| `zybo` | Digilent Zybo Z7-20 | XC7Z020-1CLG400C | `sources/bd/design_1.tcl` |
+| `ebaz` | EBAZ4205 | XC7Z010-1CLG400C | `sources/bd/ebaz.tcl` |
+
+### Zybo Z7-20
+
+The block design has the Zynq PS, AXI GPIO for the buttons, switches, RGB LEDs and LD0–LD2, AXI IIC for a Pmod temperature sensor on JB, and blinky on LD3.
+
+### EBAZ4205
+
+The block design has the Zynq PS, with the IP101GA Ethernet PHY on ENET0 over EMIO (100 Mbit MII), blinky on the green LED, the red LED as a Linux heartbeat LED (`/sys/class/leds/red`, on EMIO GPIO), and AXI GPIO for the keypad and LEDs of an accessory board: keys on T19, P19, U20, U19, V20 (active low) and LEDs on H18, K17, E19 (active high).
+On the board they are the GPIO lines `key0`–`key4` and `led0`–`led2`, e.g. `gpiomon --edges both key0` or `gpioset -t0 led0=1`.
+The board needs a few hardware changes first, see [EBAZ4205 board changes](#ebaz4205-board-changes).
 
 ## Prerequisites
 
@@ -36,8 +54,9 @@ git submodule update --init
 | `make board_deploy` | Copy changed boot files to a running board over SSH and reboot it |
 | `make sim-<name>` | Run the simulation in `sources/sim/<name>` |
 
-Each step builds its prerequisites first: `yocto_build` runs `hog_build` if `hardware/zybo_vivado.xsa` is missing.
-Targets are file-based, so delete an output (e.g. the `.xsa` or `sources/yocto/sdt/`) to force it to rebuild.
+Each step builds its prerequisites first: `yocto_build` runs `hog_build` if `hardware/<board>_vivado.xsa` is missing.
+Targets are file-based, so delete an output (e.g. the `.xsa` or `sources/yocto/sdt/<board>/`) to force it to rebuild.
+`yocto_build` always runs bitbake, which rebuilds whatever changed in the layers.
 
 ## Local configuration
 
@@ -45,7 +64,9 @@ Machine-specific settings go in `maestro.local.yml`, which is gitignored.
 Copy `maestro.local.yml.example` and uncomment the Apptainer executor to run the Yocto build in a container.
 See maestro's [Yocto and Apptainer guide](https://github.com/Spare-Logic/maestro/blob/main/docs/guides/yocto-and-apptainer.md).
 
-Settings such as `VIVADO_PROJECT`, `MACHINE` and `IMAGE` are at the top of the `Makefile` and can be overridden on the command line (`make VAR=value <target>`).
+Settings such as `BOARD`, `IMAGE` and `YOCTO_LAYERS` are at the top of the `Makefile` and can be overridden on the command line (`make VAR=value <target>`).
+`BOARD` (default `zybo`) selects the Hog project `<board>_vivado`, the Yocto machine `<board>_machine` and the deploy host `root@<board>.local`.
+All boards share one Yocto build directory and its sstate cache.
 
 ## Simulation
 
@@ -61,15 +82,25 @@ Which works with any subdirectory under `sources/sim` with a `test_runner.py` fi
 Simulations run on Verilator.
 Waveforms are written to `sources/sim/<name>/sim_build/`.
 
-## Board
+## On the board
 
 The image is meant for development, not deployment:
 
-- `eth0` has the static address `192.168.50.105/24` (`sources/yocto/meta-zybo/recipes-core/init-ifupdown/files/interfaces`).
+- `eth0` has a static address: `192.168.50.105/24` on the Zybo, `192.168.50.106/24` on the EBAZ4205 (`sources/yocto/meta-<board>/recipes-core/init-ifupdown/files/<board>_machine/interfaces`).
 - `root` logs in without a password, on the serial console and over SSH.
 
-`make board_deploy` copies changed boot files to `root@zybo.local` (mDNS) over SSH and reboots the board.
+`make board_deploy` copies changed boot files to `root@<board>.local` (mDNS) over SSH and reboots the board.
 For another address, run `uv run scripts/board_deploy.py --host root@<ip>`.
+
+Board-independent Yocto settings (image packages, mDNS, hostname) are in `sources/yocto/meta-common`; each board's layer only holds what is specific to it.
+
+### EBAZ4205 board changes
+
+The EBAZ4205 is a former mining-controller board, and it needs these changes for this image:
+
+- Boot from the SD card: it boots from NAND by default; move resistor R2584 to R2577.
+- Serial console: UART1 (MIO 24/25) is on header J7, which is usually not populated.
+- Ethernet: the PL drives the PHY's 25 MHz clock (FCLK1 on U18), so boards without crystal Y3 work. The PHY is 100 Mbit only.
 
 ## QEMU
 
@@ -78,7 +109,7 @@ It runs `apptainer` directly rather than through maestro, because maestro does n
 It uses the container image maestro built (`.maestro/cache/apptainer/yocto.sif`), so run a maestro Yocto step such as `make yocto_build` first.
 
 QEMU uses user-mode networking (slirp): the guest is `10.0.2.15`, the gateway `10.0.2.2`, and `runqemu` forwards host `2222` to guest `22` and host `2323` to guest `23`.
-The static `192.168.50.105` address from [Board](#board) does not apply here, because the kernel configures the interface over DHCP.
+The static `192.168.50.105` address from [On the board](#on-the-board) does not apply here, because the kernel configures the interface over DHCP.
 
 ```bash
 ssh -p 2222 root@localhost

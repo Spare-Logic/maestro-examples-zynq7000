@@ -14,3 +14,5 @@ IMAGE_INSTALL:append = " python3-smbus python3-smbus2"
 IMAGE_INSTALL:append = " avahi-daemon avahi-utils python3-zeroconf"
 # Add rsync
 IMAGE_INSTALL:append = " rsync"
+# Grow the root partition to fill the SD card on first boot
+IMAGE_INSTALL:append = " resize-rootfs"

@@ -1,0 +1,5 @@
+# HDL must come before ebaz.tcl: Hog sources it in list order and the BD references blinky_wrap
+sources/hdl/blinky.sv
+sources/hdl/blinky_wrap.v
+
+sources/bd/ebaz.tcl source

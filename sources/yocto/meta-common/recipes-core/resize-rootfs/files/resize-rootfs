@@ -1,0 +1,53 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          resize-rootfs
+# Required-Start:    checkroot
+# Default-Start:     S
+# Short-Description: Grow the root partition and filesystem to fill the disk
+### END INIT INFO
+#
+# The .wic image only makes the root partition as big as its files, so after
+# flashing it to an SD card most of the card is unpartitioned. This grows the
+# root partition to the end of the card and the ext4 filesystem with it, online.
+# Once the partition fills the card there is nothing left to do, so on later
+# boots it only checks and exits.
+
+[ "$1" = start ] || exit 0
+
+# Leftover space below this is not worth growing into (64 MiB in 512-byte sectors)
+MIN_FREE=131072
+
+log() {
+    echo "resize-rootfs: $*"
+    logger -t resize-rootfs "$*" 2>/dev/null
+}
+
+# Find the root partition through sysfs: the mount source may be /dev/root
+majmin=$(mountpoint -d /) || exit 0
+part=$(readlink -f "/sys/dev/block/$majmin")
+[ -f "$part/partition" ] || exit 0
+
+disk_dir=$(dirname "$part")
+disk=/dev/$(basename "$disk_dir")
+dev=/dev/$(basename "$part")
+num=$(cat "$part/partition")
+free=$(($(cat "$disk_dir/size") - $(cat "$part/start") - $(cat "$part/size")))
+[ "$free" -ge "$MIN_FREE" ] || exit 0
+
+log "growing $dev into $((free / 2048)) MiB of free space on $disk"
+# ", +" keeps the start and extends the partition as far as possible. The disk is
+# in use, so tell the kernel about the new size with partx instead of a re-read.
+if ! echo ", +" | sfdisk --quiet --no-reread --no-tell-kernel -N "$num" "$disk"; then
+    log "sfdisk failed, leaving $dev unchanged"
+    exit 0
+fi
+if ! partx --update --nr "$num" "$disk"; then
+    log "partx failed, the new size applies after a reboot"
+    exit 0
+fi
+if resize2fs "$dev" >/dev/null 2>&1; then
+    log "$dev is now $(df -h / | awk 'NR == 2 { print $2 }')"
+else
+    log "resize2fs failed on $dev"
+fi
+exit 0

@@ -1,0 +1,69 @@
+/ {
+    model = "EBAZ4205";
+
+    chosen {
+        bootargs = "earlycon console=ttyPS0,115200 net.ifnames=0";
+    };
+};
+
+/*
+ * Keep FCLK0 (blinky) and FCLK1 (25 MHz to the Ethernet PHY) running.
+ * The SDT enables only FCLK0, and Linux gates unused clocks late in boot,
+ * which would stop the PHY.
+ */
+&clkc {
+    fclk-enable = <0x3>;
+};
+
+/* IP101GA on EMIO: 100 Mbit MII, PHY address 0 (as in KeitetsuWorks/EBAZ4205) */
+&gem0 {
+    phy-mode = "mii";
+    phy-handle = <&ethernet_phy>;
+    local-mac-address = [02 0a 35 00 01 06];
+
+    mdio {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        ethernet_phy: ethernet-phy@0 {
+            reg = <0>;
+        };
+    };
+};
+
+/*
+ * NAND on chip select 0. The pl35x driver only uses chips listed as child
+ * nodes, and the SDT doesn't add one. No partitions: the whole chip is mtd0.
+ */
+&nfc0 {
+    #address-cells = <1>;
+    #size-cells = <0>;
+
+    nand@0 {
+        reg = <0>;
+    };
+};
+
+/*
+ * Accessory board: keys on channel 1 (lines 0-4, active low: pressed reads 0),
+ * LEDs on channel 2 (lines 5-7, active high).
+ */
+&axi_gpio_0 {
+    gpio-line-names = "key0", "key1", "key2", "key3", "key4", "led0", "led1", "led2";
+};
+
+/*
+ * Red LED (active low) on EMIO GPIO 0, which follows the 54 MIO lines.
+ * Change the trigger at runtime in /sys/class/leds/red/trigger.
+ */
+/ {
+    leds {
+        compatible = "gpio-leds";
+
+        led-red {
+            label = "red";
+            gpios = <&gpio0 54 1>; /* GPIO_ACTIVE_LOW */
+            linux,default-trigger = "heartbeat";
+        };
+    };
+};

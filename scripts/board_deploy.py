@@ -55,10 +55,18 @@ def md5(file: Path) -> str:
     return hashlib.md5(file.read_bytes()).hexdigest()
 
 
-def remote_md5s(host: str, names: list[str]) -> dict[str, str]:
+def remote_md5s(host: str, names: list[str]) -> dict[str, str] | None:
+    """Checksums of the boot files on the board, or None if it can't be reached."""
     result = ssh(
         host, f"cd {BOOT_DIR} && md5sum {' '.join(names)} 2>/dev/null", check=False
     )
+    # ssh exits with 255 on its own errors; md5sum exits with 1 for missing files
+    if result.returncode == 255:
+        print(
+            f"Cannot reach {host}: {result.stderr.strip() or 'ssh failed'}",
+            file=sys.stderr,
+        )
+        return None
     sums = {}
     for line in result.stdout.splitlines():
         digest, name = line.split(maxsplit=1)
@@ -119,6 +127,8 @@ def main() -> int:
         local[BOOT_FILES[name]] = (file, md5(file))
 
     remote = remote_md5s(args.host, list(local))
+    if remote is None:
+        return 1
     changed = [
         name
         for name, (_, digest) in local.items()
@@ -135,16 +145,19 @@ def main() -> int:
     for name in changed:
         file, _ = local[name]
         print(f"Copying {file.name} -> {args.host}:{BOOT_DIR}/{name}")
-        subprocess.run(
-            [
-                "scp",
-                "-q",
-                *SSH_OPTIONS,
-                str(file),
-                f"{args.host}:{BOOT_DIR}/{name}.new",
-            ],
-            check=True,
+        # No -q: it would also hide ssh's own error messages
+        copy = subprocess.run(
+            ["scp", *SSH_OPTIONS, str(file), f"{args.host}:{BOOT_DIR}/{name}.new"],
+            check=False,
         )
+        if copy.returncode != 0:
+            print(f"Copying {name} failed, boot files left unchanged", file=sys.stderr)
+            ssh(
+                args.host,
+                f"cd {BOOT_DIR} && rm -f {' '.join(n + '.new' for n in changed)}",
+                check=False,
+            )
+            return 1
 
     checklist = "".join(f"{local[name][1]}  {name}.new\n" for name in changed)
     moves = " && ".join(f"mv {name}.new {name}" for name in changed)
